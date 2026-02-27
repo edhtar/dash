@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ED htar Dashboard</title>
+<style>
+html, body { margin:0; padding:0; height:100%; width:100%; font-family:'Segoe UI',sans-serif; background:#0f172a; color:white;}
+header { background:#111827; padding:10px 20px; text-align:center; border-bottom:3px solid #1f2937;}
+header h1 { margin:0; font-size:2em; font-weight:600; }
+header #dateTime { font-size:1em; opacity:0.8; }
+button { padding:10px 20px; margin:5px; border-radius:8px; border:none; cursor:pointer; font-weight:bold;}
+.btn-primary{background:#2563eb;color:white;}
+.btn-success{background:#16a34a;color:white;}
+.btn-danger{background:#dc2626;color:white;}
+.container{padding:20px; overflow:auto;}
+.card { background:#1e293b; border-radius:15px; padding:20px; margin:10px; display:flex; flex-direction:column; justify-content:center; box-shadow:0 0 20px rgba(0,0,0,0.5);}
+.grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:15px;}
+.stat { font-size:2em; font-weight:bold; text-align:center; }
+.status-normal{color:#22c55e;font-weight:bold;}
+.status-gangguan{color:#ef4444;font-weight:bold;}
+.zon-merah{border-left:8px solid #ef4444;}
+.zon-kuning{border-left:8px solid #facc15;}
+.zon-hijau{border-left:8px solid #22c55e;}
+.zon-kanak{border-left:8px solid #ec4899;} 
+.login-box{max-width:400px;margin:150px auto;padding:20px;background:#1e293b;border-radius:15px;text-align:center;}
+input, select{width:100%;padding:12px;margin-bottom:15px;border-radius:6px;border:none;background:#334155;color:white;font-size:1em;}
+.table-container { overflow-x:auto; margin-top:15px; }
+table { min-width:1300px; border-collapse: collapse; color:white; font-size:0.9em;}
+th, td { border:1px solid #334155; padding:6px; text-align:center; }
+th { background:#1f2937; }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="loginPage" class="login-box">
+<h2>ED LOGIN</h2>
+<input type="text" id="username" placeholder="Username">
+<input type="password" id="password" placeholder="Password">
+<button class="btn-primary" onclick="login()">Login</button>
+<p id="loginMsg" style="color:red;"></p>
+</div>
+
+<!-- MAIN SYSTEM -->
+<div id="mainSystem" style="display:none;">
+<header>
+<h1>EMERGENCY DEPARTMENT DASHBOARD</h1>
+<div id="dateTime"></div>
+<span id="welcomeUser"></span><br>
+<button class="btn-primary" id="btnEntry" onclick="showEntry()">Data Entry</button>
+<button class="btn-success" onclick="showDashboard()">Dashboard</button>
+<button class="btn-danger" onclick="logout()">Logout</button>
+</header>
+
+<div class="container">
+
+<!-- DATA ENTRY -->
+<div id="entry" style="display:none;">
+<div class="grid">
+<div class="card zon-merah">
+<h3>Total Pesakit Mengikut Zon (24 Jam)</h3>
+Merah <input type="number" id="zonMerah">
+Zon Kanak-Kanak <input type="number" id="zonKanak">
+Zon Kuning (Auto) <input type="number" id="zonKuning" readonly>
+Yellow Medical <input type="number" id="yellowMedical" oninput="updateKuning()">
+Yellow Trauma <input type="number" id="yellowTrauma" oninput="updateKuning()">
+CCARS <input type="number" id="ccars" oninput="updateKuning()">
+Hijau <input type="number" id="zonHijau">
+</div>
+
+<div class="card">
+<h3>LOS (Jam)</h3>
+Psikiatrik <input type="number" id="losPsikiatrik">
+Zon Hijau <input type="number" id="losHijau">
+</div>
+
+<div class="card">
+<h3>Kes Kecemasan</h3>
+Code Blue <input type="number" id="codeBlue">
+Code Gray <input type="number" id="codeGray">
+Code Black <input type="number" id="codeBlack">
+</div>
+
+<div class="card">
+<h3>CNA & AOR</h3>
+CNA <input type="number" id="cna">
+AOR <input type="number" id="aor">
+</div>
+
+<div class="card">
+<h3>Status Ventilator</h3>
+Baik & Sedia Digunakan <input type="number" id="ventBaik">
+Rosak <input type="number" id="ventRosak">
+Sedang Dibaiki <input type="number" id="ventRepair">
+</div>
+
+<div class="card">
+<h3>Status Premis</h3>
+Elektrik <select id="elektrik"><option>Normal</option><option>Gangguan</option></select>
+Air <select id="air"><option>Normal</option><option>Gangguan</option></select>
+Aircond <select id="aircond"><option>Normal</option><option>Gangguan</option></select>
+Pneumatic Tube <select id="tube"><option>Normal</option><option>Gangguan</option></select>
+</div>
+</div>
+
+<!-- SIMPAN DATA -->
+<button class="btn-success" onclick="saveData()">Simpan Data</button>
+
+<h3>5 Data Terkini</h3>
+<div class="table-container">
+<table id="dataListTable">
+<thead>
+<tr>
+<th>No</th><th>Merah</th><th>Kanak</th><th>Kuning</th><th>Yellow Medical</th><th>Yellow Trauma</th><th>CCARS</th><th>Hijau</th><th>Psikiatrik</th><th>Zon Hijau LOS</th><th>Blue</th><th>Gray</th><th>Black</th><th>CNA</th><th>AOR</th><th>Vent Baik</th><th>Vent Rosak</th><th>Vent Repair</th><th>Elektrik</th><th>Air</th><th>Aircond</th><th>Tube</th><th>Action</th>
+</tr>
+</thead>
+<tbody></tbody>
+</table>
+</div>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" style="display:none;">
+<div id="printArea">
+<div class="grid">
+<div class="card zon-merah"><h3>Zon Merah</h3><div class="stat" id="dMerah">0</div></div>
+<div class="card zon-kanak"><h3>Zon Kanak-Kanak</h3><div class="stat" id="dKanak">0</div></div>
+<div class="card zon-kuning"><h3>Zon Kuning</h3><div class="stat" id="dKuning">0</div>Medical: <span id="dMedical"></span><br>Trauma: <span id="dTrauma"></span><br>CCARS: <span id="dCc"></span></div>
+<div class="card zon-hijau"><h3>Zon Hijau</h3><div class="stat" id="dHijau">0</div></div>
+<div class="card"><h3>Jumlah Pesakit</h3><div class="stat" id="dTotal">0</div></div>
+<div class="card"><h3>LOS (Jam)</h3>Psikiatrik: <span class="stat" id="dLosPsi">0</span><br>Zon Hijau: <span class="stat" id="dLosHijau">0</span></div>
+<div class="card"><h3>Kes Kecemasan</h3>Blue: <span class="stat" id="dBlue">0</span><br>Gray: <span class="stat" id="dGray">0</span><br>Black: <span class="stat" id="dBlack">0</span></div>
+<div class="card"><h3>CNA & AOR</h3>CNA: <span class="stat" id="dCna">0</span><br>AOR: <span class="stat" id="dAor">0</span></div>
+<div class="card"><h3>Ventilator</h3>Baik & Sedia Digunakan: <span id="dVentBaik">0</span><br>Rosak: <span id="dVentRosak">0</span><br>Dibaiki: <span id="dVentRepair">0</span></div>
+<div class="card"><h3>Status Premis</h3>Elektrik: <span id="dElektrik"></span><br>Air: <span id="dAir"></span><br>Aircond: <span id="dAircond"></span><br>Pneumatic Tube: <span id="dTube"></span></div>
+</div>
+<button class="btn-success" onclick="printReport()">Print Laporan</button>
+</div>
+</div>
+
+<script>
+// ===== LOGIN =====
+const accounts=[{username:"admin",password:"admin123",role:"admin"},{username:"user",password:"user123",role:"user"}];
+function login(){const u=username.value; const p=password.value; const acc=accounts.find(a=>a.username===u && a.password===p); if(acc){ localStorage.setItem("currentUser",JSON.stringify(acc)); loadSystem(); } else loginMsg.innerText="Username / Password salah!"; }
+function loadSystem(){const user=JSON.parse(localStorage.getItem("currentUser")); if(!user) return; loginPage.style.display="none"; mainSystem.style.display="block"; welcomeUser.innerText="Login sebagai: "+user.role.toUpperCase(); if(user.role==="user"){ document.getElementById("btnEntry").style.display="none"; entry.style.display="none"; showDashboard(); } else { entry.style.display="block"; loadDataList(); } }
+function logout(){ localStorage.removeItem("currentUser"); location.reload(); }
+function showEntry(){ entry.style.display="block"; dashboard.style.display="none"; loadDataList(); }
+function showDashboard(){ loadDashboard(); entry.style.display="none"; dashboard.style.display="block"; }
+function updateKuning(){ zonKuning.value=(parseInt(yellowMedical.value)||0)+(parseInt(yellowTrauma.value)||0)+(parseInt(ccars.value)||0); }
+
+// ===== GOOGLE SHEET WEB APP URL =====
+const sheetURL = "https://script.google.com/macros/s/AKfycbyYhwpR3wCYjW0HRUAf4F1H21GVbtx_R6m72FwZBJs5-lVMhkm2tMuy1anS-iZ146X72A/exec"; // gantikan dengan Web App URL anda
+
+// ===== SAVE DATA =====
+function saveData(){
+updateKuning();
+const data={
+zonMerah:zonMerah.value||0,zonKanak:zonKanak.value||0,zonKuning:zonKuning.value||0,
+yellowMedical:yellowMedical.value||0,yellowTrauma:yellowTrauma.value||0,ccars:ccars.value||0,
+zonHijau:zonHijau.value||0,losPsikiatrik:losPsikiatrik.value||0,losHijau:losHijau.value||0,
+codeBlue:codeBlue.value||0,codeGray:codeGray.value||0,codeBlack:codeBlack.value||0,
+cna:cna.value||0,aor:aor.value||0,ventBaik:ventBaik.value||0,ventRosak:ventRosak.value||0,
+ventRepair:ventRepair.value||0,elektrik:elektrik.value,air:air.value,aircond:aircond.value,tube:tube.value
+};
+
+// ID unik untuk sync
+if(!data.id) data.id = new Date().getTime();
+
+// LocalStorage 5 Data Terkini
+let list=JSON.parse(localStorage.getItem("edDataList"))||[];
+if(data.editIndex!==undefined){ 
+  list[data.editIndex]=data; delete data.editIndex; 
+}else{ 
+  list.push(data); if(list.length>5) list.shift(); 
+}
+localStorage.setItem("edDataList",JSON.stringify(list));
+
+// Kosongkan input
+['zonMerah','zonKanak','zonKuning','yellowMedical','yellowTrauma','ccars','zonHijau','losPsikiatrik','losHijau','codeBlue','codeGray','codeBlack','cna','aor','ventBaik','ventRosak','ventRepair'].forEach(id=>document.getElementById(id).value='');
+['elektrik','air','aircond','tube'].forEach(id=>document.getElementById(id).selectedIndex=0);
+
+alert("Data Disimpan!");
+loadDataList(); loadDashboard();
+
+// Auto-sync ke Google Sheet
+fetch(sheetURL,{
+  method:"POST",
+  body:JSON.stringify(data),
+  headers:{"Content-Type":"application/json"}
+})
+.then(response=>response.json())
+.then(result=>console.log("Sync Google Sheet:", result))
+.catch(err=>console.error("Gagal sync:", err));
+}
+
+// ===== LOAD DATA LIST =====
+function loadDataList(){
+const list=JSON.parse(localStorage.getItem("edDataList"))||[];
+const tbody=document.querySelector("#dataListTable tbody"); tbody.innerHTML="";
+list.forEach((d,i)=>{
+const row=document.createElement("tr");
+row.innerHTML=`<td>${i+1}</td>
+<td>${d.zonMerah}</td><td>${d.zonKanak}</td><td>${d.zonKuning}</td>
+<td>${d.yellowMedical}</td><td>${d.yellowTrauma}</td><td>${d.ccars}</td><td>${d.zonHijau}</td>
+<td>${d.losPsikiatrik}</td><td>${d.losHijau}</td><td>${d.codeBlue}</td>
+<td>${d.codeGray}</td><td>${d.codeBlack}</td><td>${d.cna}</td><td>${d.aor}</td>
+<td>${d.ventBaik}</td><td>${d.ventRosak}</td><td>${d.ventRepair}</td>
+<td>${d.elektrik}</td><td>${d.air}</td><td>${d.aircond}</td><td>${d.tube}</td>
+<td><button class="btn-primary" onclick='editFromList(${i})'>Edit</button>
+<button class="btn-danger" onclick='deleteFromList(${i})'>Delete</button></td>`;
+tbody.appendChild(row);
+});
+}
+
+// ===== EDIT =====
+function editFromList(index){
+const list=JSON.parse(localStorage.getItem("edDataList"))||[];
+const data=list[index]; data.editIndex=index;
+['zonMerah','zonKanak','zonKuning','yellowMedical','yellowTrauma','ccars','zonHijau','losPsikiatrik','losHijau','codeBlue','codeGray','codeBlack','cna','aor','ventBaik','ventRosak','ventRepair'].forEach(id=>document.getElementById(id).value=data[id]);
+['elektrik','air','aircond','tube'].forEach(id=>document.getElementById(id).value=data[id]);
+updateKuning();
+showEntry();
+}
+
+// ===== DELETE =====
+function deleteFromList(index){
+let list=JSON.parse(localStorage.getItem("edDataList"))||[];
+if(confirm("Adakah anda pasti mahu memadam data ini?")){
+  const deletedData = {...list[index], deleted:true};
+  list.splice(index,1); 
+  localStorage.setItem("edDataList",JSON.stringify(list));
+  // Sync delete ke Google Sheet
+  fetch(sheetURL,{
+    method:"POST",
+    body:JSON.stringify(deletedData),
+    headers:{"Content-Type":"application/json"}
+  });
+  loadDataList(); loadDashboard();
+}
+}
+
+// ===== DASHBOARD =====
+function loadDashboard(){
+const list=JSON.parse(localStorage.getItem("edDataList"))||[];
+const data=list[list.length-1]; if(!data) return;
+dMerah.innerText=data.zonMerah; dKanak.innerText=data.zonKanak; dKuning.innerText=data.zonKuning;
+dMedical.innerText=data.yellowMedical; dTrauma.innerText=data.yellowTrauma; dCc.innerText=data.ccars; dHijau.innerText=data.zonHijau;
+dTotal.innerText=parseInt(data.zonMerah)+parseInt(data.zonKanak)+parseInt(data.zonKuning)+parseInt(data.zonHijau);
+dLosPsi.innerText=data.losPsikiatrik; dLosHijau.innerText=data.losHijau;
+dBlue.innerText=data.codeBlue; dGray.innerText=data.codeGray; dBlack.innerText=data.codeBlack;
+dCna.innerText=data.cna; dAor.innerText=data.aor;
+dVentBaik.innerText=data.ventBaik; dVentRosak.innerText=data.ventRosak; dVentRepair.innerText=data.ventRepair;
+function statusColor(val){return val==="Normal" ? "<span class='status-normal'>Normal</span>" : "<span class='status-gangguan'>Gangguan</span>";}
+dElektrik.innerHTML=statusColor(data.elektrik); dAir.innerHTML=statusColor(data.air);
+dAircond.innerHTML=statusColor(data.aircond); dTube.innerHTML=statusColor(data.tube);
+if(parseInt(data.zonMerah)>10){ dMerah.style.fontSize="3em"; dMerah.style.color="#ff0000"; } else { dMerah.style.fontSize="2em"; dMerah.style.color="#ffffff"; }
+}
+
+// ===== PRINT =====
+function printReport(){ window.print(); }
+
+// ===== CLOCK =====
+function updateDateTime(){ const now=new Date(); const options={day:'2-digit',month:'long',year:'numeric'}; const date=now.toLocaleDateString('ms-MY',options); const time=now.toLocaleTimeString('ms-MY'); document.getElementById("dateTime").innerHTML=date+" | "+time;}
+setInterval(updateDateTime,1000); updateDateTime(); loadSystem();
+</script>
+</body>
+
+</html>
